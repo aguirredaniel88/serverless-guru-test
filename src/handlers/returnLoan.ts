@@ -33,7 +33,7 @@ export const handler = async (event: any) => {
   const sk = loanItem.SK;
 
   try {
-    const res = await ddb.send(
+    await ddb.send(
       new DeleteCommand({
         TableName: tableName,
         Key: { PK: pk, SK: sk },

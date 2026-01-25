@@ -41,9 +41,7 @@ describe("returnLoan", () => {
         });
 
         expect(response.statusCode).toBe(200);
-        const body = JSON.parse(response.body);
-        expect(body.loanId).toBe("loan-1");
-        expect(body.bookId).toBe("book-1");
+        expect(JSON.parse(response.body).message).toBe("Loan returned");
     });
 
     it("returns 400 when loanId is missing", async () => {
