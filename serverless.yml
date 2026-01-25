@@ -8,14 +8,21 @@ provider:
   stage: ${opt:stage, 'dev'}
   environment:
     TABLE_NAME: ${self:service}-${self:provider.stage}-table
+    MEMBER_LOANS_INDEX: MemberLoans
+    DUE_DATE_INDEX: DueDateIndex
+    LOAN_BY_ID_INDEX: LoanById
   iam:
     role:
       statements:
         - Effect: Allow
           Action:
             - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Query
           Resource:
             - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TABLE_NAME}
+            - arn:aws:dynamodb:${self:provider.region}:*:table/${self:provider.environment.TABLE_NAME}/index/*
 
 build:
   esbuild:
@@ -37,6 +44,46 @@ functions:
           request:
             schemas:
               application/json: ${file(./schemas/createLoanRequest.json)}
+  getLoan:
+    handler: src/handlers/getLoan.handler
+    events:
+      - http:
+          path: loans/{loanId}
+          method: get
+          cors: true
+
+  listLoansForMember:
+    handler: src/handlers/listLoansForMember.handler
+    events:
+      - http:
+          path: members/{memberId}/loans
+          method: get
+          cors: true
+
+  listOverdueLoans:
+    handler: src/handlers/listOverdueLoans.handler
+    events:
+      - http:
+          path: loans/overdue
+          method: get
+          cors: true
+
+  extendLoan:
+    handler: src/handlers/extendLoan.handler
+    events:
+      - http:
+          path: loans/{loanId}/extend
+          method: patch
+          cors: true
+
+  returnLoan:
+    handler: src/handlers/returnLoan.handler
+    events:
+      - http:
+          path: loans/{loanId}
+          method: delete
+          cors: true
+
 
 resources:
   Resources:
@@ -58,6 +105,10 @@ resources:
             AttributeType: S
           - AttributeName: GSI2SK
             AttributeType: S
+          - AttributeName: GSI3PK
+            AttributeType: S
+          - AttributeName: GSI3SK
+            AttributeType: S
         KeySchema:
           - AttributeName: PK
             KeyType: HASH
@@ -77,6 +128,14 @@ resources:
               - AttributeName: GSI2PK
                 KeyType: HASH
               - AttributeName: GSI2SK
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+          - IndexName: LoanById
+            KeySchema:
+              - AttributeName: GSI3PK
+                KeyType: HASH
+              - AttributeName: GSI3SK
                 KeyType: RANGE
             Projection:
               ProjectionType: ALL

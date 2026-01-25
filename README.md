@@ -96,6 +96,17 @@ A community library needs a backend to manage book loans:
 This design enables efficient **range queries** (`<= beforeDate`) using
 a single partition.
 
+### GSI 3 --- Loans by Loan Id
+
+**Purpose:** Get loan by a specific loan id
+
+  Key      Value
+  -------- -------------------------
+  GSI3PK   `LOAN#${loanId}`
+  GSI3SK   `BOOK#${bookId}`
+
+This design enables efficient loan by id query in order to extend or return the loan.
+
 ------------------------------------------------------------------------
 
 ## API Endpoints
@@ -129,9 +140,9 @@ a single partition.
 
 ------------------------------------------------------------------------
 
-### Get Loan by book ID
+### Get Loan by loan ID
 
-`GET /loans/books/{bookId}`
+`GET /loans/{loanId}`
 
 ------------------------------------------------------------------------
 
@@ -147,9 +158,60 @@ a single partition.
 
 ------------------------------------------------------------------------
 
+### Extend Loan
+
+`PATCH /loans/{loanId}/extend`
+
+**Request**
+
+``` json
+{
+  "dueAt": "YYYY-MM-DD"
+}
+```
+
 ### Return Loan
 
-`PATCH /loans/{loanId}/return`
+`DELETE /loans/{loanId}`
+
+------------------------------------------------------------------------
+
+## Usage (curl)
+
+```bash
+# set your API base URL
+API_URL="https://<apiId>.execute-api.us-east-1.amazonaws.com/dev"
+
+# create a loan
+curl --location "$API_URL/loans" \
+--header 'content-type: application/json' \
+--data '{
+    "memberId": "Sheila.Paucek96",
+    "bookId": "c061926b-c25b-4d94-ad0c-30a4e117b53b",
+    "dueAt": "2026-02-10"
+}'
+
+# get a loan by loanId
+LOAN_ID="<existing-loan-id>"
+curl --location "$API_URL/loans/$LOAN_ID"
+
+# get loans by member
+MEMBER_ID="<existing-member-id>"
+curl --location "$API_URL/members/$MEMBER_ID/loans"
+
+# get overdue loans
+curl --location "$API_URL/loans/overdue?before=2026-02-28"
+
+# extend a loan
+LOAN_ID="<existing-loan-id>"
+curl -X PATCH "$API_URL/loans/$LOAN_ID/extend" \
+  -H "Content-Type: application/json" \
+  -d '{"dueAt":"2025-01-31"}'
+
+# return a loan
+LOAN_ID="<existing-loan-id>"
+curl --location --request DELETE "$API_URL/loans/$LOAN_ID"
+```
 
 ------------------------------------------------------------------------
 

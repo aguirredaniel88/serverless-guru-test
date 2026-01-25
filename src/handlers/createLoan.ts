@@ -4,18 +4,8 @@ import { ddb } from "../lib/dynamoClient";
 import { json, parseBody } from "../lib/http";
 import { LoanItem } from "../types/loan";
 import { LoanResponse } from "../types/loanResponse";
+;import { parseDate } from "../lib/dateUtil";
 
-function parseDueDate(value: string): Date | null{
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        return null;
-    }
-    const [y, m, d] = value.split("-").map(Number);
-    const date = new Date(Date.UTC(y, m - 1, d));
-    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) {
-        return null; 
-    }
-    return date;
-}
 
 export const handler = async (event: any) => {
     const body: LoanItem = parseBody(event);
@@ -26,7 +16,7 @@ export const handler = async (event: any) => {
         return json(400, { message: "memberId, bookId and dueAt are required" });
     }
 
-    const dueDate: Date | null = parseDueDate(dueAt);
+    const dueDate: Date | null = parseDate(dueAt);
 
     if (!dueDate) {
         return json(400, { message: "Malformed dueAt" });
@@ -42,6 +32,8 @@ export const handler = async (event: any) => {
         GSI1SK: now,
         GSI2PK: "DUE",
         GSI2SK: `${dueAt}#${loanId}`,
+        GSI3PK: `LOAN#${loanId}`,
+        GSI3SK: `BOOK#${bookId}`,
         loanId,
         memberId,
         bookId,
@@ -76,11 +68,11 @@ export const handler = async (event: any) => {
     }
 
     const responseBody: LoanResponse = {
-        loanId,
-        memberId,
-        bookId,
-        loanedAt: now,
-        dueAt
+        loanId: item.loanId,
+        memberId: item.memberId,
+        bookId: item.bookId,
+        loanedAt: item.loanedAt,
+        dueAt: item.dueAt
     };
 
     return json(201, responseBody);

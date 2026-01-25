@@ -37,6 +37,8 @@ describe("createLoan", () => {
                             GSI1SK: expect.any(String),
                             GSI2PK: "DUE",
                             GSI2SK: expect.stringMatching(/^2024-12-31#/),
+                            GSI3PK: expect.stringMatching(/^LOAN#/),
+                            GSI3SK: "BOOK#book-1",
                             memberId: "member-1",
                             bookId: "book-1",
                             dueAt: "2024-12-31",
