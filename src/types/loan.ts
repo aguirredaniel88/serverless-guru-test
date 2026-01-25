@@ -1,10 +1,13 @@
 export interface LoanItem {
     PK: string;
     SK: string;
+    GSI1PK: string;
+    GSI1SK: string;
+    GSI2PK: string;
+    GSI2SK: string;
     loanId: string;
     memberId: string;
     bookId: string;
     loanedAt: string;
     dueAt: string;
-    status: "active" | "returned";
 }
