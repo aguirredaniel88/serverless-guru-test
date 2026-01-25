@@ -8,7 +8,12 @@ export const handler = async (event: any) => {
   const memberId = event?.pathParameters?.memberId;
   if (!memberId) return json(400, { message: "memberId is required" });
 
-  const limit = Math.min(Number(event?.queryStringParameters?.limit || 25), 100);
+  const rawLimit = event?.queryStringParameters?.limit;
+  const parsedLimit = rawLimit === undefined || rawLimit === "" ? 25 : Number(rawLimit);
+  if (!Number.isFinite(parsedLimit) || !Number.isInteger(parsedLimit) || parsedLimit <= 0) {
+    return json(400, { message: "limit must be a positive integer" });
+  }
+  const limit = Math.min(parsedLimit, 100);
   const tableName = process.env.TABLE_NAME;
   const indexName = process.env.MEMBER_LOANS_INDEX;
   if (!tableName || !indexName) {

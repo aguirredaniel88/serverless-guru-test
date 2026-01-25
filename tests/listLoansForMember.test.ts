@@ -69,4 +69,15 @@ describe("listLoansForMember", () => {
         expect(JSON.parse(response.body).message).toBe("memberId is required");
         expect(ddb.send).not.toHaveBeenCalled();
     });
+
+    it("returns 400 when limit is invalid", async () => {
+        const response = await handler({
+            pathParameters: { memberId: "member-1" },
+            queryStringParameters: { limit: "abc" }
+        });
+
+        expect(response.statusCode).toBe(400);
+        expect(JSON.parse(response.body).message).toBe("limit must be a positive integer");
+        expect(ddb.send).not.toHaveBeenCalled();
+    });
 });
