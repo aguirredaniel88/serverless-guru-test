@@ -5,6 +5,8 @@ export interface LoanItem {
     GSI1SK: string;
     GSI2PK: string;
     GSI2SK: string;
+    GSI3PK: string;
+    GSI3SK: string;
     loanId: string;
     memberId: string;
     bookId: string;
