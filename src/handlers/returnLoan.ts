@@ -45,7 +45,7 @@ export const handler = async (event: any) => {
       })
     );
 
-    return json(200, res.Attributes || { message: "Loan returned" });
+    return json(200, { message: "Loan returned" });
   } catch (err: any) {
     if (err?.name === "ConditionalCheckFailedException") {
       return json(404, { message: "Loan not found or already returned" });

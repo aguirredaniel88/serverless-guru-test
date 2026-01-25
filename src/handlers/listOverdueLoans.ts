@@ -15,7 +15,6 @@ function todayYYYYMMDD(): string {
 
 export const handler = async (event: any) => {
   const before = event?.queryStringParameters?.before || todayYYYYMMDD();
-  console.log("before", before);
   if (!parseDate(before)) {
     return json(400, { message: "before must be YYYY-MM-DD" });
   }
