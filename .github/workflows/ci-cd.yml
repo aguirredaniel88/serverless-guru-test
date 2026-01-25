@@ -29,6 +29,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'aws-test' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
