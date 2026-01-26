@@ -33,6 +33,7 @@ jobs:
     needs: build
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    environment: aws-test
     outputs:
       api_base_url: ${{ steps.api-url.outputs.base }}
       stage: pr-${{ github.event.pull_request.number }}
@@ -133,6 +134,7 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: aws-test
     outputs:
       api_base_url: ${{ steps.api-url.outputs.base }}
     steps:
