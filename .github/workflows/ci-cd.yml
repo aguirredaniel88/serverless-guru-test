@@ -5,6 +5,7 @@ on:
     branches:
       - main
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
     branches:
       - main
 
@@ -29,7 +30,7 @@ jobs:
 
   deploy-pr:
     needs: build
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     environment: aws-test
     outputs:
@@ -84,7 +85,7 @@ jobs:
   integration-pr:
     needs: deploy-pr
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -114,7 +115,6 @@ jobs:
 
   teardown-pr:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
-    needs: deploy-pr
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
