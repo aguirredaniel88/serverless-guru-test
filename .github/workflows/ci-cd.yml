@@ -4,10 +4,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'README.md'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, closed]
     branches:
       - main
+    paths-ignore:
+      - 'README.md'
 
 jobs:
   build:

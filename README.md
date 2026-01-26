@@ -183,6 +183,11 @@ This design enables efficient loan by id query in order to extend or return the 
 # set your API base URL
 API_URL="https://<apiId>.execute-api.us-east-1.amazonaws.com/dev"
 
+There are currently 2 stages deployed to AWS:
+
+dev: https://c2w3ut1r5j.execute-api.us-east-1.amazonaws.com/dev/
+prod: https://6mvskqg286.execute-api.us-east-1.amazonaws.com/prod/
+
 # create a loan
 curl --location "$API_URL/loans" \
 --header 'content-type: application/json' \
