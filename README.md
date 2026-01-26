@@ -3,7 +3,7 @@
 **Serverless Framework v4 · AWS API Gateway (REST) · Lambda · DynamoDB**
 
 A serverless REST API that manages book loans for a community library.\
-Built with **AWS API Gateway (REST API)**, **AWS Lambda (Node.js 20)**,
+Built with **AWS API Gateway (REST API)**, **AWS Lambda (Node.js 24)**,
 and **DynamoDB (single-table design)**, fully deployed via **Serverless
 Framework v4** with **CI/CD using GitHub Actions**.
 
@@ -16,6 +16,7 @@ A community library needs a backend to manage book loans:
 -   Members can borrow books
 -   Librarians can track loans by member
 -   Librarians can see which loans are overdue
+-   Librarians can extend the due date of a loan
 -   Loans can be returned
 
 ------------------------------------------------------------------------
@@ -28,7 +29,7 @@ A community library needs a backend to manage book loans:
     API Gateway (REST API)
       |
       v
-    Lambda (Node.js 20, AWS SDK v3)
+    Lambda (Node.js 24, AWS SDK v3)
       |
       v
     DynamoDB (Single Table + GSIs)
