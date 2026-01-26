@@ -116,6 +116,7 @@ jobs:
   teardown-pr:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'
     runs-on: ubuntu-latest
+    environment: aws-test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
