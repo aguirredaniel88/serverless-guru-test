@@ -3,11 +3,9 @@ name: CI/CD
 on:
   push:
     branches:
-      - develop
       - main
   pull_request:
     branches:
-      - develop
       - main
 
 jobs:
@@ -78,7 +76,7 @@ jobs:
   integration-pr:
     needs: deploy-pr
     runs-on: ubuntu-latest
-    if: needs.deploy-pr.outputs.api_base_url != ''
+    if: github.event_name == 'pull_request'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,6 +89,15 @@ jobs:
 
       - name: Install deps
         run: npm ci
+
+      - name: Verify API base URL
+        env:
+          API_BASE_URL: ${{ needs.deploy-pr.outputs.api_base_url }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "API_BASE_URL missing from deploy-pr output"
+            exit 1
+          fi
 
       - name: Run PR integration tests
         env:
