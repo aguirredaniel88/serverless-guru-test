@@ -70,11 +70,11 @@ jobs:
           STAGE: pr-${{ github.event.pull_request.number }}
           SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
-          set -euo pipefail
-          OUT=$(serverless info --stage "$STAGE" --verbose | tee /tmp/sls-info.txt)
-          BASE_URL=$(awk '/ServiceEndpoint/ {print $2}' /tmp/sls-info.txt | head -1)
+          set -eo pipefail
+          serverless info --stage "$STAGE" --verbose | tee /tmp/sls-info.txt
+          BASE_URL=$(sed -n 's/^[[:space:]]*ServiceEndpoint:[[:space:]]*//p' /tmp/sls-info.txt | head -1)
           if [ -z "$BASE_URL" ]; then
-            BASE_URL=$(awk '/GET -/ {print $3}' /tmp/sls-info.txt | head -1)
+            BASE_URL=$(sed -n 's/^[[:space:]]*GET -[[:space:]]*//p' /tmp/sls-info.txt | head -1)
           fi
           if [ -z "$BASE_URL" ]; then
             echo "Failed to capture API base URL"
@@ -187,11 +187,11 @@ jobs:
         env:
           SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
-          set -euo pipefail
-          OUT=$(serverless info --stage dev --verbose | tee /tmp/sls-info.txt)
-          BASE_URL=$(awk '/ServiceEndpoint/ {print $2}' /tmp/sls-info.txt | head -1)
+          set -eo pipefail
+          serverless info --stage dev --verbose | tee /tmp/sls-info.txt
+          BASE_URL=$(sed -n 's/^[[:space:]]*ServiceEndpoint:[[:space:]]*//p' /tmp/sls-info.txt | head -1)
           if [ -z "$BASE_URL" ]; then
-            BASE_URL=$(awk '/GET -/ {print $3}' /tmp/sls-info.txt | head -1)
+            BASE_URL=$(sed -n 's/^[[:space:]]*GET -[[:space:]]*//p' /tmp/sls-info.txt | head -1)
           fi
           if [ -z "$BASE_URL" ]; then
             echo "Failed to capture API base URL"
