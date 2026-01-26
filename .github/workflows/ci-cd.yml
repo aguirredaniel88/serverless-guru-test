@@ -68,6 +68,7 @@ jobs:
         id: api-url
         env:
           STAGE: pr-${{ github.event.pull_request.number }}
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
           INFO=$(serverless info --stage "$STAGE" --verbose | awk '/GET -/ {print $3}' | head -1)
           BASE_URL=${INFO%/loans}
@@ -174,6 +175,8 @@ jobs:
 
       - name: Capture API URL
         id: api-url
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
           INFO=$(serverless info --stage dev --verbose | awk '/GET -/ {print $3}' | head -1)
           BASE_URL=${INFO%/loans}
