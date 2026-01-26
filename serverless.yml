@@ -3,7 +3,7 @@ frameworkVersion: "4"
 
 provider:
   name: aws
-  runtime: nodejs20.x
+  runtime: nodejs24.x
   region: us-east-1
   stage: ${opt:stage, 'dev'}
   environment:
@@ -29,7 +29,7 @@ build:
     bundle: true
     minify: false
     sourcemap: true
-    target: node20
+    target: node24
     exclude:
       - "@aws-sdk/*"
 

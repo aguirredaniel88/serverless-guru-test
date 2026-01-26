@@ -3,7 +3,9 @@ name: CI/CD
 on:
   push:
     branches:
-      - develop
+      - main
+  pull_request:
+    branches:
       - main
 
 jobs:
@@ -16,7 +18,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Install deps
@@ -25,11 +27,14 @@ jobs:
       - name: Run tests
         run: npm test
 
-  deploy:
+  deploy-pr:
     needs: build
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'aws-test' }}
+    environment: aws-test
+    outputs:
+      api_base_url: ${{ steps.api-url.outputs.base }}
+      stage: pr-${{ github.event.pull_request.number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,7 +42,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "npm"
 
       - name: Install deps
@@ -53,12 +58,195 @@ jobs:
       - name: Install Serverless Framework
         run: npm i -g serverless@4
 
-      - name: Deploy
+      - name: Deploy PR stage
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+          STAGE: pr-${{ github.event.pull_request.number }}
+        run: serverless deploy --stage "$STAGE"
+
+      - name: Capture API URL
+        id: api-url
+        env:
+          STAGE: pr-${{ github.event.pull_request.number }}
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+        run: |
+          set -eo pipefail
+          STACK="library-loans-api-${STAGE}"
+          BASE_URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ServiceEndpoint'].OutputValue" --output text)
+          if [ -z "$BASE_URL" ]; then
+            echo "Failed to capture API base URL"
+            exit 1
+          fi
+          BASE_URL=${BASE_URL%/loans}
+          echo "base=$BASE_URL" >> "$GITHUB_OUTPUT"
+
+  integration-pr:
+    needs: deploy-pr
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Verify API base URL
+        env:
+          API_BASE_URL: ${{ needs.deploy-pr.outputs.api_base_url }}
+        run: |
+          if [ -z "$API_BASE_URL" ]; then
+            echo "API_BASE_URL missing from deploy-pr output"
+            exit 1
+          fi
+
+      - name: Run PR integration tests
+        env:
+          API_BASE_URL: ${{ needs.deploy-pr.outputs.api_base_url }}
+        run: npm test -- --runTestsByPath tests/integration.dev.test.ts
+
+  teardown-pr:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    needs: deploy-pr
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Configure AWS creds
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Install Serverless Framework
+        run: npm i -g serverless@4
+
+      - name: Remove PR stage
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+          STAGE: pr-${{ github.event.pull_request.number }}
+        run: serverless remove --stage "$STAGE"
+
+  deploy-dev:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: aws-test
+    outputs:
+      api_base_url: ${{ steps.api-url.outputs.base }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Configure AWS creds
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Install Serverless Framework
+        run: npm i -g serverless@4
+
+      - name: Deploy to dev
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+        run: serverless deploy --stage dev
+
+      - name: Capture API URL
+        id: api-url
         env:
           SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
-          STAGE=dev
-          if [ "${{ github.ref }}" = "refs/heads/main" ]; then
-            STAGE=prod
+          set -eo pipefail
+          STACK="library-loans-api-dev"
+          BASE_URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ServiceEndpoint'].OutputValue" --output text)
+          if [ -z "$BASE_URL" ]; then
+            echo "Failed to capture API base URL"
+            exit 1
           fi
-          serverless deploy --stage "$STAGE"
+          BASE_URL=${BASE_URL%/loans}
+          echo "base=$BASE_URL" >> "$GITHUB_OUTPUT"
+
+  integration-dev:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    if: needs.deploy-dev.outputs.api_base_url != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Run dev integration tests
+        env:
+          API_BASE_URL: ${{ needs.deploy-dev.outputs.api_base_url }}
+        run: npm test -- --runTestsByPath tests/integration.dev.test.ts
+
+  deploy-prod:
+    needs: integration-dev
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install deps
+        run: npm ci
+
+      - name: Configure AWS creds
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Install Serverless Framework
+        run: npm i -g serverless@4
+
+      - name: Deploy to prod
+        env:
+          SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
+        run: serverless deploy --stage prod
