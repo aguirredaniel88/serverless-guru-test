@@ -70,8 +70,17 @@ jobs:
           STAGE: pr-${{ github.event.pull_request.number }}
           SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
-          INFO=$(serverless info --stage "$STAGE" --verbose | awk '/GET -/ {print $3}' | head -1)
-          BASE_URL=${INFO%/loans}
+          set -euo pipefail
+          OUT=$(serverless info --stage "$STAGE" --verbose | tee /tmp/sls-info.txt)
+          BASE_URL=$(awk '/ServiceEndpoint/ {print $2}' /tmp/sls-info.txt | head -1)
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL=$(awk '/GET -/ {print $3}' /tmp/sls-info.txt | head -1)
+          fi
+          if [ -z "$BASE_URL" ]; then
+            echo "Failed to capture API base URL"
+            exit 1
+          fi
+          BASE_URL=${BASE_URL%/loans}
           echo "base=$BASE_URL" >> "$GITHUB_OUTPUT"
 
   integration-pr:
@@ -178,8 +187,17 @@ jobs:
         env:
           SERVERLESS_ACCESS_KEY: ${{ secrets.SERVERLESS_ACCESS_KEY }}
         run: |
-          INFO=$(serverless info --stage dev --verbose | awk '/GET -/ {print $3}' | head -1)
-          BASE_URL=${INFO%/loans}
+          set -euo pipefail
+          OUT=$(serverless info --stage dev --verbose | tee /tmp/sls-info.txt)
+          BASE_URL=$(awk '/ServiceEndpoint/ {print $2}' /tmp/sls-info.txt | head -1)
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL=$(awk '/GET -/ {print $3}' /tmp/sls-info.txt | head -1)
+          fi
+          if [ -z "$BASE_URL" ]; then
+            echo "Failed to capture API base URL"
+            exit 1
+          fi
+          BASE_URL=${BASE_URL%/loans}
           echo "base=$BASE_URL" >> "$GITHUB_OUTPUT"
 
   integration-dev:
